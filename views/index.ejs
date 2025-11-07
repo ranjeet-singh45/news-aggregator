@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>News Aggregator</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+
+    <style>
+        .card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 25px rgba(16, 24, 40, 0.12);
+        }
+
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-b from-gray-50 to-white min-h-screen text-gray-800">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <header class="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900">
+                    News <span class="text-red-600">Aggregator</span>
+                </h1>
+                <p class="mt-1 text-sm text-gray-600">
+                    Curated headlines & search — powered by NewsAPI
+                </p>
+            </div>
+
+            <!-- Search & quick actions -->
+            <div class="w-full md:w-auto">
+                <form action="/search" method="GET" class="flex items-center">
+                    <label for="search" class="sr-only">Search news</label>
+                    <input id="search" name="search"
+                        value="<%= (typeof meta !== 'undefined' && meta.q) ? meta.q : '' %>" type="search"
+                        placeholder="Search headlines, e.g. 'economy', 'cricket'..."
+                        class="w-full md:w-80 px-4 py-2 rounded-l-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-300"
+                        aria-label="Search news" />
+                    <button type="submit"
+                        class="px-4 py-2 bg-red-600 text-white rounded-r-lg hover:bg-red-700 focus:ring-2 focus:ring-red-300">
+                        Search
+                    </button>
+
+                    <a href="/"
+                        class="ml-3 inline-flex items-center px-3 py-2 bg-white border rounded-lg text-sm shadow-sm hover:shadow focus:outline-none">
+                        Top headlines
+                    </a>
+                </form>
+            </div>
+        </header>
+
+        <!-- Controls: Sort / Date -->
+        <div class="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <form action="/sort-by-date" method="GET" class="inline">
+                    <button type="submit"
+                        class="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-300">
+                        Sort by Date
+                    </button>
+                </form>
+
+                <form action="/news-by-date" method="GET" class="inline-flex items-center gap-2">
+                    <label for="specific-date" class="text-sm text-gray-600">Specific date</label>
+                    <input id="specific-date" name="date" type="date"
+                        class="px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-200" />
+                    <button type="submit"
+                        class="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:ring-2 focus:ring-green-300">
+                        Get
+                    </button>
+                </form>
+            </div>
+
+            <!-- small meta text -->
+            <div class="text-sm text-gray-600">
+                <% if (typeof meta !=='undefined' && meta.totalResults !==undefined) { %>
+                    Showing <span class="font-medium">
+                        <%= (meta.page - 1) * meta.pageSize + 1 %>
+                    </span>
+                    -
+                    <span class="font-medium">
+                        <%= Math.min(meta.page * meta.pageSize, meta.totalResults) %>
+                    </span>
+                    of <span class="font-medium">
+                        <%= meta.totalResults %>
+                    </span> results
+                    <% } else { %>
+                        Showing latest headlines
+                        <% } %>
+            </div>
+        </div>
+
+        <!-- Articles grid -->
+        <main class="mt-6">
+            <% if (!news || news.length===0) { %>
+                <div class="bg-white border rounded-lg p-8 text-center">
+                    <h2 class="text-xl font-semibold">No articles found</h2>
+                    <p class="mt-2 text-gray-600">Try a different search or date.</p>
+                </div>
+                <% } else { %>
+                    <div id="news-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <% news.forEach(article=> { %>
+                            <article
+                                class="card-hover transform transition-shadow duration-200 bg-white rounded-xl overflow-hidden border border-gray-100">
+                                <% if (article.urlToImage) { %>
+                                    <div class="h-44 w-full overflow-hidden">
+                                        <img src="<%= article.urlToImage %>" alt="" class="w-full h-full object-cover"
+                                            onerror="this.style.display='none'" />
+                                    </div>
+                                    <% } else { %>
+                                        <div
+                                            class="h-44 w-full bg-gradient-to-r from-gray-200 to-gray-100 flex items-center justify-center text-gray-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none"
+                                                viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                    d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V7M3 7l9 6 9-6" />
+                                            </svg>
+                                        </div>
+                                        <% } %>
+
+                                            <div class="p-4">
+                                                <div class="flex items-start justify-between gap-3">
+                                                    <h3 class="text-lg font-semibold leading-tight">
+                                                        <a href="<%= article.url %>" target="_blank"
+                                                            rel="noopener noreferrer" class="hover:underline">
+                                                            <%= article.title %>
+                                                        </a>
+                                                    </h3>
+                                                    <% if (article.source && article.source.name) { %>
+                                                        <span
+                                                            class="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full ml-2">
+                                                            <%= article.source.name %>
+                                                        </span>
+                                                        <% } %>
+                                                </div>
+
+                                                <p class="mt-2 text-sm text-gray-700 line-clamp-3">
+                                                    <%= article.description || article.content
+                                                        || "No description available." %>
+                                                </p>
+
+                                                <div
+                                                    class="mt-3 flex items-center justify-between text-xs text-gray-500">
+                                                    <div>
+                                                        <span class="publishedAt"
+                                                            data-iso="<%= article.publishedAt %>">Published: <span
+                                                                class="js-rel-date">--</span></span>
+                                                    </div>
+                                                    <div class="flex items-center gap-3">
+                                                        <a href="<%= article.url %>" target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            class="text-sm font-medium text-blue-600 hover:underline">
+                                                            Read
+                                                        </a>
+                                                        <% if (article.author) { %>
+                                                            <span class="text-gray-400">•</span>
+                                                            <span title="Author">
+                                                                <%= article.author.length> 20 ? (article.author.slice(0,
+                                                                    20) + '…') : article.author %>
+                                                            </span>
+                                                            <% } %>
+                                                    </div>
+                                                </div>
+                                            </div>
+                            </article>
+                            <% }); %>
+                    </div>
+                    <% } %>
+
+                        <!-- Pagination -->
+                        <% if (typeof meta !=='undefined' && meta.totalResults !==undefined) { const
+                            totalPages=Math.ceil(meta.totalResults / meta.pageSize || 1); const currentPage=Math.max(1,
+                            meta.page || 1); %>
+                            <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
+                                <% const buildQuery=(p)=> {
+                                    // preserve q and date if present
+                                    const params = new URLSearchParams();
+                                    if (meta.q) params.set('search', meta.q);
+                                    if (meta.date) params.set('date', meta.date);
+                                    params.set('page', p);
+                                    params.set('pageSize', meta.pageSize);
+                                    return '?' + params.toString();
+                                    };
+                                    %>
+
+                                    <a href="<%= buildQuery(Math.max(1, currentPage - 1)) %>"
+                                        class="px-3 py-2 bg-white border rounded-md hover:bg-gray-50"
+                                        aria-disabled="<%= currentPage === 1 %>">Prev</a>
+
+                                    <% const start=Math.max(1,
+                                        currentPage - 2); const end=Math.min(totalPages, start + 4); for (let p=start; p
+                                        <=end; p++) { %>
+                                        <a href="<%= buildQuery(p) %>"
+                                            class="px-3 py-2 border rounded-md <%= p === currentPage ? 'bg-red-600 text-white' : 'bg-white hover:bg-gray-50' %>">
+                                            <%= p %>
+                                        </a>
+                                        <% } %>
+
+                                            <a href="<%= buildQuery(Math.min(totalPages, currentPage + 1)) %>"
+                                                class="px-3 py-2 bg-white border rounded-md hover:bg-gray-50"
+                                                aria-disabled="<%= currentPage === totalPages %>">Next</a>
+                            </nav>
+                            <% } %>
+        </main>
+    </div>
+
+    <!-- small client-side script to format published dates -->
+    <script>
+        function timeAgo(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            const now = new Date();
+            const s = Math.floor((now - d) / 1000);
+            if (s < 60) return s + 's ago';
+            const m = Math.floor(s / 60);
+            if (m < 60) return m + 'm ago';
+            const h = Math.floor(m / 60);
+            if (h < 24) return h + 'h ago';
+            const days = Math.floor(h / 24);
+            if (days < 7) return days + 'd ago';
+            // fallback to readable date
+            return d.toLocaleString();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // format published dates
+            document.querySelectorAll('.publishedAt').forEach(el => {
+                const iso = el.getAttribute('data-iso');
+                const out = timeAgo(iso);
+                const span = el.querySelector('.js-rel-date');
+                if (span) span.textContent = out || iso || 'Unknown';
+            });
+
+            // preserve search query in search input if query param exists (for servers that don't pass meta.q)
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const search = urlParams.get('search');
+                if (search) {
+                    const input = document.querySelector('input[name="search"]');
+                    if (input) input.value = search;
+                }
+                const date = urlParams.get('date');
+                if (date) {
+                    const input = document.querySelector('input[name="date"]') || document.querySelector('#specific-date');
+                    if (input) input.value = date;
+                }
+            } catch (e) {  }
+        });
+    </script>
+</body>
+
+</html>
